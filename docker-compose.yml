@@ -1,12 +1,39 @@
-version: '3.1'
+version: "3.9"
+
 services:
   sonarqube:
     image: sonarqube:8.6.1-community
-#    platform: linux/amd64
-    expose:
-      - 9000
+    container_name: sonarqube
+    restart: unless-stopped
     ports:
-      - "127.0.0.1:9000:9000"
+      - "${SONAR_PORT:-9000}:9000"
+    environment:
+      # ---- External DB config (must exist before Sonar starts) ----
+      SONAR_JDBC_URL: ${SONAR_JDBC_URL:-jdbc:postgresql://dbhost:5432/sonarqube}
+      SONAR_JDBC_USERNAME: ${SONAR_DB_USER:-sonar}
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:-sonarpass}
+
+      # ---- JVM tuning ----
+      SONARQUBE_WEB_JVM_OPTS: ${SONAR_JVM_OPTS:-"-Xms512m -Xmx2048m -XX:+UseG1GC"}
+
+      # ---- Custom ENV exports (для API/скриптів) ----
+      SONAR_USERNAME: ${SONAR_USERNAME:-admin}
+      SONAR_PASSWORD: ${SONAR_PASSWORD:-admin}
+      SONAR_HOST: ${SONAR_HOST:-http://localhost:9000}
+
+      TZ: ${TZ:-Europe/Madrid}
     volumes:
-      - ./sonarqube/sonarqube-community-branch-plugin-1.6.0.jar:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-1.6.0.jar
-      - ./sonarqube/sonarqube-community-branch-plugin-1.6.0.jar:/opt/sonarqube/lib/common/sonarqube-community-branch-plugin-1.6.0.jar
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+      # community branch plugin
+      - ./sonarqube/sonarqube-community-branch-plugin-1.6.0.jar:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-1.6.0.jar:ro
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
